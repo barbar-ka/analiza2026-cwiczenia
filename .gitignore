@@ -1,0 +1,17 @@
+# Duże dane i wyniki odtwarzalne
+dane/
+wyniki/
+*.fastq.gz
+*.fq.gz
+*.bam
+*.bai
+*.sam
+
+# Conda / Python
+.snakemake/
+__pycache__/
+*.pyc
+
+# Logi i tymczasowe
+*.log
+*.tmp
