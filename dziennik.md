@@ -139,7 +139,7 @@ Polecenia:
 mkdir -p ~/analiza2026/wyniki/blok2/{fastp,fastqc_przyciete} fastp -i $R/${s}_R1.fq.gz -I $R/${s}_R2.fq.gz -o $WYNIKI/fastp/${s}_R1.trim.fq.gz -O $WYNIKI/fastp/${s}_R2.trim.fq.gz --detect_adapter_for_pe --cut_tail --cut_mean_quality 20 --qualified_quality_phred 20 --length_required 50 --thread 4 --html $WYNIKI/fastp/${s}.fastp.html --json $WYNIKI/fastp/${s}.fastp.json --report_title "$s" fastqc -t 4 --outdir $WYNIKI/fastqc_przyciete $WYNIKI/fastp/*.trim.fq.gz multiqc -f -d -dd 1 $WYNIKI/fastqc_surowe $WYNIKI/fastp $WYNIKI/fastqc_przyciete -o $WYNIKI/multiqc_wszystko -n multiqc_wszystko.html
 ```
 
-###Ćwiczenie 2.6
+### Ćwiczenie 2.6
 
 Zebrano wszystkie kroki kontroli jakości i przycinania (FastQC surowych odczytów, przycinanie w pętli programem fastp, FastQC przyciętych odczytów oraz raport MultiQC) w jednym odtwarzalnym skrypcie `blok2/skrypty/qc.sh`. Przetestowano skrypt od zera po usunięciu katalogu wyników, skopiowano raport `multiqc_wszystko.html` do `blok2/raporty/` i wypchnięto zmiany na GitHub.
 Polecenia: 
