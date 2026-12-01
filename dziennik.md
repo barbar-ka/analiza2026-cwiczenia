@@ -147,3 +147,128 @@ Polecenia:
 rm -rf ~/analiza2026/wyniki/blok2 bash blok2/skrypty/qc.sh cp ~/analiza2026/wyniki/blok2/multiqc_wszystko/multiqc_wszystko.html blok2/raporty/ git add blok2/ dziennik.md git commit -m "Blok 2: kontrola jakości i przycinanie odczytów UHR/HBR" git push
 ```
 
+## Blok 3
+
+### Ćwiczenie 3.1
+
+Aktywowano środowisko align, w repozytorium założono katalogi `blok3/skrypty` i `blok3/raporty`. Sprawdzono wersje HISAT2 (wersja 2.2.3) oraz samtools (wersja 1.25).
+Polecenie:
+```bash 
+hisat2 --version | head -1
+samtools --version | head -1
+```
+
+### Ćwiczenie 3.2
+
+Utworzono katalogi robocze `wyniki/blok3/{refs,bam,logs}`, połączono sekwencje referencyjne chromosomu 22 i wzorców ERCC w jeden plik `genome.fa` (93 sekwencje) oraz odpowiadające im anotacje w `genes.gtf`. Następnie wyodrębniono znane miejsca splicingu (`genes.ss` — 7605 linii) i eksony (`genes.exon` — 6603 linii) oraz zbudowano indeks HISAT2 (`genome.1.ht2`–`genome.8.ht2`). Cały katalog referencyjny `wyniki/blok3/refs/` zajmuje 156M.
+Polecenia:
+```bash
+mkdir -p ~/analiza2026/wyniki/blok3/{refs,bam,logs}
+REFS=~/analiza2026/dane/uhr_hbr/refs
+OUT=~/analiza2026/wyniki/blok3/refs
+cat "$REFS/22.fa" "$REFS/ERCC92.fa" > "$OUT/genome.fa"
+cat "$REFS/22.gtf" "$REFS/ERCC92.gtf" > "$OUT/genes.gtf"
+grep -c "^>" "$OUT/genome.fa"
+hisat2_extract_splice_sites.py "$OUT/genes.gtf" > "$OUT/genes.ss"
+hisat2_extract_exons.py "$OUT/genes.gtf" > "$OUT/genes.exon"
+wc -l "$OUT/genes.ss" "$OUT/genes.exon"
+hisat2-build -p 4 --ss "$OUT/genes.ss" --exon "$OUT/genes.exon" "$OUT/genome.fa" "$OUT/genome"
+du -sh "$OUT"
+```
+
+### Ćwiczenie 3.3
+
+Zmapowano próbkę testową `HBR_1` w trybie paired-end na indeks `chr22 + ERCC` programem HISAT2 (`--dta`), posortowano wynik w locie do formatu BAM (`samtools sort`), utworzono indeks `.bai` (`samtools index`) oraz wygenerowano statystyki (`samtools flagstat`). Z logu HISAT2 odczytano 117 079 par wejściowych i 99.92% ogólnego zmapowania (`overall alignment rate`), natomiast z `flagstat` uzyskano 99.92% zmapowanych rekordów (`236 247 / 236 433`) oraz 99.86% poprawnie sparowanych (`properly paired`). Obie metryki są ze sobą spójne, a drobne różnice wynikają ze sposobu zliczania (HISAT2 zlicza pary odczytów (117 079), a `flagstat` pojedyncze rekordy R1/R2 wraz z dopasowaniami wtórnymi).
+Polecenia:
+```bash
+TRIM=~/analiza2026/wyniki/blok2/fastp
+IDX=~/analiza2026/wyniki/blok3/refs/genome
+BAM=~/analiza2026/wyniki/blok3/bam
+LOG=~/analiza2026/wyniki/blok3/logs
+s=HBR_1
+hisat2 -p 4 --dta \
+-x "$IDX" \
+-1 "$TRIM/${s}_R1.trim.fq.gz" \
+-2 "$TRIM/${s}_R2.trim.fq.gz" \
+2> "$LOG/${s}.hisat2.log" \
+| samtools sort -@ 4 -o "$BAM/${s}.bam"
+samtools index "$BAM/${s}.bam"
+samtools flagstat "$BAM/${s}.bam" | tee "$LOG/${s}.flagstat.txt"
+tail -1 ~/analiza2026/wyniki/blok3/logs/HBR_1.hisat2.log
+```
+
+### Ćwiczenie 3.4
+
+Ćwiczenie 3.4
+Sprawdzono nagłówek i strukturę rekordów w `HBR_1.bam` oraz wygenerowano szczegółowe statystyki za pomocą `samtools stats`. Wyszukano odczyty przechodzące przez złącza ekson–intron (zawierające operację `N` w polu CIGAR):
+- Przykładowe 3 rekordy z intronem na `chr22`:
+  1. Pozycja `15784998`, CIGAR: `60M2114N40M` (intron 2114 pz)
+  2. Pozycja `15785022`, CIGAR: `36M3527N64M` (intron 3527 pz)
+  3. Pozycja `15788613`, CIGAR: `87M120N13M` (intron 120 pz)
+
+Polecenie:
+```bash
+samtools view -H "$BAM/HBR_1.bam" | head
+samtools view "$BAM/HBR_1.bam" | awk '$6 ~ /N/' | head -3
+```
+- Łączna liczba rekordów zawierających `N` w polu CIGAR w pliku `HBR_1.bam`: 23 444.
+- Zakres długości intronów (`N`) w pierwszej setce takich odczytów: od 82 pz do 19 720 pz.
+
+Polecenie:
+```bash
+samtools stats "$BAM/HBR_1.bam" > "$LOG/HBR_1.stats.txt"
+grep ^SN "$LOG/HBR_1.stats.txt" | head
+samtools view "$BAM/HBR_1.bam" | awk '$6 ~ /N/' | wc -l
+samtools view "$BAM/HBR_1.bam" | awk '$6 ~ /N/' \vert{} head -100 \vert{} cut -f 6 \vert{} grep -oE '[0-9]+N' \vert{} sed 's/N//' \vert{} sort -n \vert{} sed -n '1p;$p'
+```
+
+### Ćwiczenie 3.5
+
+Utworzono i uruchomiono skrypt `blok3/skrypty/mapuj.sh` wykonujący automatyczne mapowanie za pomocą HISAT2 oraz generujący posortowane pliki BAM, indeksy `.bai`, raporty `samtools flagstat` i `samtools stats`. Zestawienie odsetków ogólnego zmapowania oraz poprawnie sparowanych odczytów zapisano w pliku `blok3/wnioski_mapowanie.md`.
+
+Polecenia:
+```bash
+mamba activate align
+cd ~/analiza2026/analiza2026-cwiczenia
+mkdir blok3/skrypty
+nano blok3/skrypty/mapuj.sh
+chmod +x blok3/skrypty/mapuj.sh
+bash blok3/skrypty/mapuj.sh
+```
+
+### Ćwiczenie 3.6
+
+Wygenerowano raport multiqc_mapowanie.html (blok3/raporty/). Zweryfikowano w IGV i samtools view (chr22:15,784,500-15,790,000) złącza ekson–intron (N w CIGAR) oraz różnice ekspresji HBR_1 vs UHR_1 (zapisano w blok3/wnioski_mapowanie.md ze zrzutem igv_chr22.png).
+
+Polecenia:
+```bash
+mamba activate qc
+multiqc -f ~/analiza2026/wyniki/blok3/logs -o ~/analiza2026/wyniki/blok3/multiqc_mapowanie -n multiqc_mapowanie.html
+cp ~/analiza2026/wyniki/blok3/multiqc_mapowanie/multiqc_mapowanie.html ~/analiza2026/analiza2026-cwiczenia/blok3/raporty/
+mamba activate align
+samtools view -c ~/analiza2026/wyniki/blok3/bam/HBR_1.bam chr22:15784500-15790000
+samtools view -c ~/analiza2026/wyniki/blok3/bam/UHR_1.bam chr22:15784500-15790000
+```
+
+### Ćwiczenie 3.7
+Usunięto katalog `~/analiza2026/wyniki/blok3/bam`, a następnie uruchomiono ponownie skrypt `blok3/skrypty/mapuj.sh` z zachowaniem wcześniej zbudowanego indeksu genomu. Skrypt odtworzył pliki`.bam`, ich indeksy `.bai` bez błędu.
+
+Polecenia:
+```bash
+rm -rf ~/analiza2026/wyniki/blok3/bam
+cd ~/analiza2026/analiza2026-cwiczenia
+bash blok3/skrypty/mapuj.sh
+ls -lh ~/analiza2026/wyniki/blok3/bam/
+```
+
+### Ćwiczenie 3.8
+Utworzono środowisko `star` i zautomatyzowano budowę indeksu STAR (`chr22 + ERCC`, `genes.gtf`) oraz mapowanie wszystkich 6 próbek wraz z sortowaniem i indeksowaniem BAM w skrypcie `blok3/skrypty/mapuj_star.sh`. Porównano statystyki STAR i HISAT2 w pliku `blok3/wnioski_mapowanie.md`.
+
+Polecenia:
+```bash
+mamba create -n star -c bioconda -c conda-forge star samtools -y
+mamba activate star
+bash ~/analiza2026/analiza2026-cwiczenia/blok3/skrypty/mapuj_star.sh
+grep -E "Uniquely mapped reads %|% of reads mapped to multiple loci" ~/analiza2026/wyniki/blok3/star_logs/*.Log.final.out
+```
+
