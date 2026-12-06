@@ -103,7 +103,7 @@ if (s / length($0) < 30) print NR / 4
 }' | wc -l
 ```
 
-3. Najczęściej występujący znak w 1000 odczytach to 'I' występuje 25804 razy. Odpowiada jakośco Q40. 
+3. Najczęściej występujący znak w 1000 odczytach to 'J' występuje 25804 razy. Odpowiada jakośco Q40. 
 Polecenie:
 ```bash
 zcat HBR_1_R1.fq.gz | head -n 4000 | awk 'NR % 4 == 0' | fold -w 1 | sort | uniq -c | sort -k1,1nr
@@ -252,6 +252,9 @@ samtools view -c ~/analiza2026/wyniki/blok3/bam/UHR_1.bam chr22:15784500-1579000
 
 ### Ćwiczenie 3.7
 Usunięto katalog `~/analiza2026/wyniki/blok3/bam`, a następnie uruchomiono ponownie skrypt `blok3/skrypty/mapuj.sh` z zachowaniem wcześniej zbudowanego indeksu genomu. Skrypt odtworzył pliki`.bam`, ich indeksy `.bai` bez błędu.
+- Wejście: przycięte odczyty z Bloku 2 (`~/analiza2026/wyniki/blok2/fastp/*_R1/R2.trim.fq.gz`) oraz połączona referencja `chr22 + ERCC` (`genome.fa` i `genes.gtf`).
+- Indeks: z pliku `genes.gtf` wyodrębniono współrzędne miejsc splicingu i eksonów (`hisat2_extract_splice_sites.py`, `hisat2_extract_exons.py`), po czym zbudowano indeks za pomocą `hisat2-build`.
+- Ocena jakości: w raporcie `multiqc_mapowanie.html` uzyskano 99,9% zmapowanych odczytów, 99,6–99,9% właściwych par (proper pairs) i 0,10–0,13% błędów dopasowania. Podgląd w IGV (`chr22:15,784,500-15,790,000`) potwierdził pokrycie eksonów i złącza intronowe (`N` w CIGAR).
 
 Polecenia:
 ```bash
