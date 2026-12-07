@@ -275,3 +275,100 @@ bash ~/analiza2026/analiza2026-cwiczenia/blok3/skrypty/mapuj_star.sh
 grep -E "Uniquely mapped reads %|% of reads mapped to multiple loci" ~/analiza2026/wyniki/blok3/star_logs/*.Log.final.out
 ```
 
+
+## Blok 4
+
+### Ćwiczenie 4.1
+Aktywacja środowicka count i sprawdzenie wersji featureCounts (v 2.1.1). Utworzenie struktury w repozytorium `blok4/skrypty`, `blok4/raporty`.
+
+Polecenia:
+```bash
+mamba activate count
+featureCounts -v
+mkdir -p blok4/skrypty blok4/raporty
+```
+
+### Ćwiczenie 4.2
+Dla próbki `HBR_1.bam` (parametry: `-p --countReadPairs -B -C -s 2 -t exon -g gene_id`) uzyskano następujące wyniki z pliku `HBR_1.counts.txt.summary`:
+- Assigned: 94 288
+- Unassigned_NoFeatures: 20 309
+- Unassigned_MultiMapping: 1 863
+- Unassigned_Ambiguity: 1 617
+- Odsetek fragmentów przypisanych do genów: 79,76% (94 288 z 118 222 fragmentów).
+
+Polecenia:
+```bash
+mamba activate count
+mkdir -p ~/analiza2026/wyniki/blok4
+BAM=~/analiza2026/wyniki/blok3/bam
+GTF=~/analiza2026/wyniki/blok3/refs/genes.gtf
+featureCounts -T 4 \
+-p --countReadPairs \
+-B -C \
+-s 2 \
+-a "$GTF" -t exon -g gene_id \
+-o ~/analiza2026/wyniki/blok4/HBR_1.counts.txt \
+"$BAM/HBR_1.bam"
+```
+
+### Ćwiczenie 4.3
+Odsetek fragmentów przypisanych do genów (`Assigned`) wyniósł odpowiednio:
+- HBR_1: 79,92% (95 283 / 119 217)
+- HBR_2: 80,12% (115 391 / 144 016)
+- HBR_3: 79,70% (103 531 / 129 902)
+- UHR_1: 79,53% (178 200 / 224 063)
+- UHR_2: 73,64% (120 439 / 163 547)
+- UHR_3: 80,07% (148 169 / 185 041)
+
+W pięciu z sześciu próbek poziom przypisania jest bardzo spójny i oscyluje wokół 79,5%–80,1%. Jedyną próbką wyraźnie odstającą jest `UHR_2` (73,64%), w której odnotowano podwyższony udział odczytów z kategorii `Unassigned_NoFeatures` (33 737 fragmentów, tj. ~20,6% całości próbki).
+
+Liczba wykrytych genów i kontroli ERCC:
+- Łączna liczba genów z sumą zliczeń > 0: 926
+- Liczba genów kontrolnych ERCC z count > 0 w co najmniej jednej próbce: 78
+
+Kontrola jakości macierzy:
+- Wysoka ekspresja w HBR: `gene_id` = `ERCC-00002` (liczba zliczeń: 18 853, 23 460, 20 954 w próbkach `HBR_1..3` wobec 19 707, 12 812, 16 776 w `UHR_1..3`).
+- Wysoka ekspresja w UHR: `gene_id` = `ERCC-00130` (liczba zliczeń: 30 350, 22 197, 28 310 w próbkach `UHR_1..3` wobec 4 016, 5 311, 4 360 w `HBR_1..3`).
+- Spójność zliczeń wewnątrz replikatów biologicznych oraz wyraźne różnice między grupami HBR i UHR potwierdzają poprawność utworzonej macierzy.
+
+Polecenia:
+```bash
+BAM=~/analiza2026/wyniki/blok3/bam
+GTF=~/analiza2026/wyniki/blok3/refs/genes.gtf
+OUT=~/analiza2026/wyniki/blok4
+featureCounts -T 4 \
+-p --countReadPairs \
+-B -C \
+-s 2 \
+-a "$GTF" -t exon -g gene_id \
+-o "$OUT/counts.txt" \
+"$BAM"/HBR_1.bam "$BAM"/HBR_2.bam "$BAM"/HBR_3.bam \
+"$BAM"/UHR_1.bam "$BAM"/UHR_2.bam "$BAM"/UHR_3.bam
+
+column -t "$OUT/counts.txt.summary" | less -S
+
+awk 'NR>2 {
+s=0; for(i=7;i<=NF;i++) s+=$i
+if (s>0) c++
+}
+END { print c+0 }' "$OUT/counts.txt"
+
+grep "^ERCC" "$OUT/counts.txt" | awk '{s=0; for(i=7;i<=NF;i++) s+=$i; if(s>0) c++} END {print "Geny ERCC > 0:", c+0}'
+
+echo "Top HBR:" && tail -n +3 "$OUT/counts.txt" | sort -k7,7nr | head -2 | cut -f1,7-12
+echo "Top UHR:" && tail -n +3 "$OUT/counts.txt" | sort -k10,10nr | head -2 | cut -f1,7-12
+```
+### Ćwiczenie 4.4
+Utworzono skrypt `blok4/skrypty/zlicz.sh` i przetstowano jego działanie.
+
+### Ćwiczenie 4.5
+Uzupełniono plik `blok4/wnioski_zliczanie.md` o wyniki dla próbki `HBR_1` oraz macierzy zbiorczej dla wszystkich sześciu próbek (`HBR_1..3`, `UHR_1..3`). Jako wejście wykorzystano posortowane pliki `*.bam` z bloku 3 (HISAT2) oraz połączoną anotację `genes.gtf` (`chr22 + ERCC92`). Parametr `-s 2` dobrano ze względu na nić-specyficzną bibliotekę w orientacji odwrotnej (Illumina TruSeq Stranded), natomiast `-g gene_id` wybrano do agregacji eksonów po unikalnych identyfikatorach genów (zamiast nieunikalnych `gene_name`). Jakość zliczania oceniono pozytywnie na podstawie wyrównanego odsetka `Assigned` (~79,5%–80,1% w pięciu próbkach; niższy wynik 73,64% w `UHR_2`), niskiego udziału `Unassigned_Ambiguity` oraz wykrycia 926 genów z niezerową ekspresją (w tym 78 kontroli ERCC). Do repozytorium Git dodano skrypt `zlicz.sh`, raporty `counts.txt`, `counts.txt.summary`, `multiqc_zliczanie.html` oraz zaktualizowany dziennik.
+
+Polecenia:
+```bash
+cd ~/analiza2026/analiza2026-cwiczenia
+cp ~/analiza2026/wyniki/blok4/counts.txt ~/analiza2026/wyniki/blok4/counts.txt.summary blok4/raporty/
+cp ~/analiza2026/wyniki/blok4/multiqc_zliczanie/multiqc_zliczanie.html blok4/raporty/
+git add blok4/ dziennik.md
+git commit -m "Blok 4: featureCounts, macierz zliczeń UHR/HBR"
+git push 
