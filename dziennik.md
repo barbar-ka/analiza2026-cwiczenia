@@ -372,3 +372,10 @@ cp ~/analiza2026/wyniki/blok4/multiqc_zliczanie/multiqc_zliczanie.html blok4/rap
 git add blok4/ dziennik.md
 git commit -m "Blok 4: featureCounts, macierz zliczeń UHR/HBR"
 git push 
+```
+
+### Ćwiczenie 4.6
+Przeprowadzono testy porównawcze za pomocą skryptu `blok4/skrypty/skrypt_4_6.sh`:
+1. Przeliczono próbkę `HBR_1.bam` dla wariantów `-s 0`, `-s 1` i `-s 2`, potwierdzając, że biblioteka jest nić-specyficzna w orientacji odwrotnej (`-s 2`: 94 288 `Assigned`, `Unassigned_Ambiguity` = 1 617; `-s 1`: tylko 3 300 `Assigned`; `-s 0`: wzrost `Unassigned_Ambiguity` do 3 206).
+2. Porównano zliczanie (`-s 2`) dla plików BAM ze STAR i HISAT2: łączna liczba `Assigned` wyniosła 771 318 dla STAR vs 761 013 dla HISAT2, przy identycznej liczbie wykrytych genów z `count > 0` (926).
+Wyniki dopisano do `blok4/wnioski_zliczanie.md`, a małe pliki `.summary` dołączono do `blok4/raporty/`.

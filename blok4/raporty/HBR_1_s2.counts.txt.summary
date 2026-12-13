@@ -1,0 +1,15 @@
+Status	/home/vagrant/analiza2026/wyniki/blok3/bam/HBR_1.bam
+Assigned	94288
+Unassigned_Unmapped	52
+Unassigned_Read_Type	0
+Unassigned_Singleton	86
+Unassigned_MappingQuality	0
+Unassigned_Chimera	7
+Unassigned_FragmentLength	0
+Unassigned_Duplicate	0
+Unassigned_MultiMapping	1863
+Unassigned_Secondary	0
+Unassigned_NonSplit	0
+Unassigned_NoFeatures	20309
+Unassigned_Overlapping_Length	0
+Unassigned_Ambiguity	1617

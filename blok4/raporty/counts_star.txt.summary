@@ -1,0 +1,15 @@
+Status	/home/vagrant/analiza2026/wyniki/blok3/star_bam/HBR_1.bam	/home/vagrant/analiza2026/wyniki/blok3/star_bam/HBR_2.bam	/home/vagrant/analiza2026/wyniki/blok3/star_bam/HBR_3.bam	/home/vagrant/analiza2026/wyniki/blok3/star_bam/UHR_1.bam	/home/vagrant/analiza2026/wyniki/blok3/star_bam/UHR_2.bam	/home/vagrant/analiza2026/wyniki/blok3/star_bam/UHR_3.bam
+Assigned	94799	118270	103764	184042	120338	150105
+Unassigned_Unmapped	0	0	0	0	0	0
+Unassigned_Read_Type	0	0	0	0	0	0
+Unassigned_Singleton	0	0	0	0	0	0
+Unassigned_MappingQuality	0	0	0	0	0	0
+Unassigned_Chimera	0	0	0	0	0	0
+Unassigned_FragmentLength	0	0	0	0	0	0
+Unassigned_Duplicate	0	0	0	0	0	0
+Unassigned_MultiMapping	1562	1974	1790	11837	8420	9458
+Unassigned_Secondary	0	0	0	0	0	0
+Unassigned_NonSplit	0	0	0	0	0	0
+Unassigned_NoFeatures	20293	24042	22246	33495	33709	26844
+Unassigned_Overlapping_Length	0	0	0	0	0	0
+Unassigned_Ambiguity	1629	2052	1876	3034	2032	2524
